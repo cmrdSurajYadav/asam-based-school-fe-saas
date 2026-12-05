@@ -65,10 +65,24 @@ const SITE_CSS = `
     /* Sunlit hero wash: watercolor accents, never dark */
     .site-hero-wash {
         background:
-            radial-gradient(60% 70% at 8% 0%, color-mix(in srgb, var(--site-primary) 14%, transparent) 0%, transparent 70%),
-            radial-gradient(50% 60% at 100% 10%, color-mix(in srgb, var(--cfac-amber) 16%, transparent) 0%, transparent 70%),
-            radial-gradient(45% 55% at 85% 100%, color-mix(in srgb, var(--cfac-blue) 10%, transparent) 0%, transparent 70%),
+            radial-gradient(58% 68% at 6% 0%, color-mix(in srgb, var(--site-primary) 16%, transparent) 0%, transparent 70%),
+            radial-gradient(48% 58% at 98% 8%, color-mix(in srgb, var(--site-accent) 20%, transparent) 0%, transparent 70%),
+            radial-gradient(45% 55% at 85% 100%, color-mix(in srgb, var(--cfac-blue) 12%, transparent) 0%, transparent 70%),
             linear-gradient(180deg, #ffffff 0%, #FAF8F5 100%);
+    }
+
+    /* Subtle fine-art studio paper dot texture */
+    .site-atelier-dots {
+        background-image: radial-gradient(color-mix(in srgb, var(--site-primary) 12%, #0F172A) 0.85px, transparent 0.85px);
+        background-size: 22px 22px;
+    }
+
+    /* Elevated primary CTA glow */
+    .site-primary-glow {
+        box-shadow: 0 10px 26px -10px color-mix(in srgb, var(--site-primary) 55%, transparent);
+    }
+    .site-primary-glow:hover {
+        box-shadow: 0 14px 30px -10px color-mix(in srgb, var(--site-primary) 65%, transparent);
     }
 
     /* Museum mat + arch frame */
@@ -76,15 +90,41 @@ const SITE_CSS = `
     .site-matte {
         background: #ffffff;
         border: 1px solid var(--site-line);
-        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 18px 40px -22px rgba(15, 23, 42, 0.28);
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 22px 46px -24px rgba(15, 23, 42, 0.22);
+        transition: box-shadow .3s cubic-bezier(0.16, 1, 0.3, 1), border-color .3s ease;
     }
     .site-card {
         background: #ffffff;
         border: 1px solid var(--site-line);
         box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-        transition: box-shadow .25s ease, transform .25s ease, border-color .25s ease;
+        transition: box-shadow .32s cubic-bezier(0.16, 1, 0.3, 1), transform .32s cubic-bezier(0.16, 1, 0.3, 1), border-color .32s ease;
     }
-    .site-card:hover { box-shadow: 0 16px 34px -20px rgba(15, 23, 42, 0.22); transform: translateY(-2px); }
+    .site-card:hover {
+        border-color: color-mix(in srgb, var(--site-primary) 26%, white);
+        box-shadow: 0 18px 36px -20px rgba(15, 23, 42, 0.2), 0 4px 12px -4px color-mix(in srgb, var(--site-primary) 12%, transparent);
+        transform: translateY(-3px);
+    }
+    .site-card:active { transform: translateY(-1px) scale(0.995); }
+
+    /* Interactive button sheen */
+    .site-btn-sheen {
+        position: relative;
+        overflow: hidden;
+    }
+    .site-btn-sheen::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        transform: translateX(-100%);
+        background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.26) 50%, transparent 80%);
+        transition: transform .65s cubic-bezier(0.16, 1, 0.3, 1);
+        pointer-events: none;
+    }
+    .site-btn-sheen:hover::after { transform: translateX(100%); }
+
+    /* Hide scrollbar while keeping horizontal swipe on mobile */
+    .site-no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .site-no-scrollbar::-webkit-scrollbar { display: none; }
 
     /* Focus ring that works on light surfaces */
     .site-root :focus-visible { outline: 2px solid var(--site-primary); outline-offset: 2px; }
@@ -99,15 +139,21 @@ const SITE_CSS = `
         70% { box-shadow: 0 0 0 7px rgba(22, 163, 74, 0); }
         100% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0); }
     }
+    @keyframes siteAmbientDrift {
+        0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+        50% { transform: translate3d(0, -10px, 0) scale(1.03); }
+    }
     .site-rise { animation: siteRise .7s cubic-bezier(0.16, 1, 0.3, 1) both; }
     .site-rise-2 { animation: siteRise .8s cubic-bezier(0.16, 1, 0.3, 1) .12s both; }
     .site-rise-3 { animation: siteRise .9s cubic-bezier(0.16, 1, 0.3, 1) .24s both; }
     .site-live-dot { animation: siteLive 2s ease-out infinite; }
+    .site-ambient-drift { animation: siteAmbientDrift 9s ease-in-out infinite; }
 
     @media (prefers-reduced-motion: reduce) {
         html { scroll-behavior: auto; }
-        .site-rise, .site-rise-2, .site-rise-3, .site-live-dot { animation: none; }
-        .site-card, .site-card:hover { transition: none; transform: none; }
+        .site-rise, .site-rise-2, .site-rise-3, .site-live-dot, .site-ambient-drift { animation: none; }
+        .site-card, .site-card:hover, .site-card:active, .site-matte { transition: none; transform: none; }
+        .site-btn-sheen::after { display: none; }
     }
 
     /* Admission receipt printing */

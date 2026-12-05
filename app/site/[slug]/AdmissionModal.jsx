@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
     X, ArrowRight, ArrowLeft, Eye, EyeOff, UploadCloud, CheckCircle2,
     Printer, ExternalLink, Loader2, ShieldCheck, AlertCircle, Camera, FileText
@@ -122,14 +122,17 @@ function FileDrop({ id, label, accept, file, previewUrl, round, onPick, error, i
 }
 
 export default function AdmissionModal({ open, onClose, initialCourse, school, courses, logoSrc }) {
+    const reduce = useReducedMotion();
     const orderedCourses = useMemo(() => sortCoursesByProgression(courses), [courses]);
     const streams = useMemo(
         () => [...new Set(orderedCourses.map((c) => parseCourseDisplay(c).stream))],
         [orderedCourses]
     );
+    const defaultStream = streams.length === 1 ? streams[0] : '';
 
     const [step, setStep] = useState(1);
-    const [form, setForm] = useState(EMPTY_FORM);
+    const [stepDir, setStepDir] = useState(1);
+    const [form, setForm] = useState(() => ({ ...EMPTY_FORM, stream: defaultStream }));
     const [photo, setPhoto] = useState(null);
     const [ageProof, setAgeProof] = useState(null);
     const [photoUrl, setPhotoUrl] = useState('');
@@ -142,31 +145,42 @@ export default function AdmissionModal({ open, onClose, initialCourse, school, c
 
     const dialogRef = useRef(null);
     const bodyRef = useRef(null);
+    const prevOpenRef = useRef(false);
+
+    const effectiveStream = form.stream || defaultStream;
 
     const levelsForStream = (stream) =>
         orderedCourses
             .map((raw) => ({ raw, ...parseCourseDisplay(raw) }))
             .filter((c) => c.stream === stream);
 
-    const levelOptions = form.stream ? levelsForStream(form.stream) : [];
+    const levelOptions = effectiveStream ? levelsForStream(effectiveStream) : [];
 
-    // Preselect the program when the modal opens from a course pill.
+    // Reset step/errors cleanly on modal open and preselect the program when opened from a course pill.
     useEffect(() => {
+        const wasOpen = prevOpenRef.current;
+        prevOpenRef.current = open;
         if (!open) return;
-        if (initialCourse) {
+
+        if (!wasOpen) {
             setStep(1);
+            setStepDir(1);
             setErrors({});
+            setSubmitError('');
             if (bodyRef.current) bodyRef.current.scrollTop = 0;
         }
+
         setForm((prev) => {
             if (initialCourse) {
                 const parsed = parseCourseDisplay(initialCourse);
                 return { ...prev, stream: parsed.stream, class_grade: parsed.level };
             }
-            if (!prev.stream && streams.length === 1) return { ...prev, stream: streams[0] };
+            if (!prev.stream && defaultStream) {
+                return { ...prev, stream: defaultStream };
+            }
             return prev;
         });
-    }, [open, initialCourse, streams]);
+    }, [open, initialCourse, defaultStream]);
 
     // Object URLs for previews.
     useEffect(() => {
@@ -229,7 +243,7 @@ export default function AdmissionModal({ open, onClose, initialCourse, school, c
     const validate = (target) => {
         const e = {};
         if (target === 1) {
-            if (!form.stream) e.stream = 'Choose a stream.';
+            if (!effectiveStream) e.stream = 'Choose a stream.';
             if (!form.class_grade) e.class_grade = 'Choose a level.';
             if (!form.name.trim()) e.name = 'Enter the student\u2019s full name.';
             if (!form.gender) e.gender = 'Select a gender.';
@@ -253,12 +267,14 @@ export default function AdmissionModal({ open, onClose, initialCourse, school, c
 
     const goNext = () => {
         if (!validate(step)) return;
+        setStepDir(1);
         setStep((s) => Math.min(3, s + 1));
         if (bodyRef.current) bodyRef.current.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     const goBack = () => {
         setErrors({});
+        setStepDir(-1);
         setStep((s) => Math.max(1, s - 1));
         if (bodyRef.current) bodyRef.current.scrollTo({ top: 0, behavior: 'smooth' });
     };
@@ -266,8 +282,8 @@ export default function AdmissionModal({ open, onClose, initialCourse, school, c
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (step < 3) { goNext(); return; }
-        if (!validate(1)) { setStep(1); return; }
-        if (!validate(2)) { setStep(2); return; }
+        if (!validate(1)) { setStepDir(-1); setStep(1); return; }
+        if (!validate(2)) { setStepDir(-1); setStep(2); return; }
         if (!validate(3)) return;
 
         setSubmitError('');
@@ -276,7 +292,7 @@ export default function AdmissionModal({ open, onClose, initialCourse, school, c
             const fd = new FormData();
             fd.append('name', form.name.trim());
             fd.append('email', form.email.trim());
-            fd.append('stream', form.stream);
+            fd.append('stream', effectiveStream);
             fd.append('class_grade', form.class_grade);
             fd.append('contact_phone', form.contact_phone.trim());
             fd.append('father_name', form.father_name.trim());
@@ -308,7 +324,7 @@ export default function AdmissionModal({ open, onClose, initialCourse, school, c
             setReceipt({
                 reference_no: data.reference_no || data.registration_no || '',
                 name: form.name.trim(),
-                stream: form.stream,
+                stream: effectiveStream,
                 class_grade: form.class_grade,
                 submittedAt: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
             });
@@ -324,10 +340,11 @@ export default function AdmissionModal({ open, onClose, initialCourse, school, c
         if (receipt) {
             setTimeout(() => {
                 setReceipt(null);
-                setForm(EMPTY_FORM);
+                setForm({ ...EMPTY_FORM, stream: defaultStream });
                 setPhoto(null);
                 setAgeProof(null);
                 setStep(1);
+                setStepDir(1);
                 setErrors({});
                 setSubmitError('');
             }, 250);
@@ -377,8 +394,11 @@ export default function AdmissionModal({ open, onClose, initialCourse, school, c
                                             {schoolName}
                                         </h2>
                                         <p className="mt-0.5 flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-                                            <img src={SITE_LINKS.cfacCrest} alt="" className="h-4 w-4 object-contain" />
-                                            <span className="truncate">Official Admission &bull; Associated with CFAC ({school.code})</span>
+                                            <img src={SITE_LINKS.cfacCrest} alt="" className="h-4 w-4 shrink-0 object-contain" />
+                                            <span className="min-w-0 truncate">
+                                                <span className="hidden sm:inline">Official Admission &bull; </span>
+                                                CFAC Associated &bull; <span className="whitespace-nowrap">Code: {school.code}</span>
+                                            </span>
                                         </p>
                                     </div>
                                 </div>
@@ -399,7 +419,7 @@ export default function AdmissionModal({ open, onClose, initialCourse, school, c
                                         const current = step === s.id;
                                         return (
                                             <li key={s.id} aria-current={current ? 'step' : undefined}>
-                                                <div className={`h-1.5 rounded-full ${done || current ? 'site-primary-bg' : 'bg-slate-200'}`} />
+                                                <div className={`h-1.5 rounded-full transition-colors duration-300 ${done || current ? 'site-primary-bg' : 'bg-slate-200'}`} />
                                                 <p className={`mt-1.5 hidden items-center gap-1 text-[11px] font-bold sm:flex ${current ? 'site-primary-text' : done ? 'text-slate-700' : 'text-slate-400'}`}>
                                                     {done ? <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> : <span>{s.id}.</span>}
                                                     <span className="truncate">{s.label}</span>
@@ -472,148 +492,171 @@ export default function AdmissionModal({ open, onClose, initialCourse, school, c
                         ) : (
                             <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
                                 <div ref={bodyRef} className="flex-1 overflow-y-auto px-4 py-5 sm:px-6">
-                                    {step === 1 && (
-                                        <div className="space-y-5">
-                                            <div>
-                                                <p className="mb-2 text-xs font-bold text-slate-700">Stream <span className="text-rose-600">*</span></p>
-                                                <PillGroup
-                                                    label="Stream"
-                                                    options={streams}
-                                                    value={form.stream}
-                                                    onChange={(v) => { setField('stream', v); setField('class_grade', ''); }}
-                                                    error={errors.stream}
-                                                />
-                                            </div>
-
-                                            <div>
-                                                <p className="mb-2 text-xs font-bold text-slate-700">Level offered at {schoolName} <span className="text-rose-600">*</span></p>
-                                                {form.stream ? (
-                                                    <div>
-                                                        <label htmlFor="adm-level" className="sr-only">Level offered at {schoolName}</label>
-                                                        <select id="adm-level" className={inputCls} value={form.class_grade} onChange={(e) => setField('class_grade', e.target.value)} aria-invalid={Boolean(errors.class_grade)} aria-describedby={errors.class_grade ? 'adm-level-error' : undefined}>
-                                                            <option value="">Select a level</option>
-                                                            {levelOptions.map((l) => <option key={l.raw} value={l.level}>{l.level}</option>)}
-                                                        </select>
-                                                        {errors.class_grade && <p id="adm-level-error" className="mt-1 text-xs font-semibold text-rose-600">{errors.class_grade}</p>}
-                                                    </div>
-                                                ) : (
-                                                    <p className="rounded-xl border border-dashed border-slate-300 px-4 py-3 text-xs text-slate-500">
-                                                        Choose a stream to see the levels this institution offers.
-                                                    </p>
-                                                )}
-                                            </div>
-
-                                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                                <div className="sm:col-span-2">
-                                                    <Field id="adm-name" label="Student Full Name" required error={errors.name}>
-                                                        <input id="adm-name" className={inputCls} value={form.name} onChange={(e) => setField('name', e.target.value)} autoComplete="name" placeholder="As on the birth certificate" />
-                                                    </Field>
-                                                </div>
+                                    <AnimatePresence mode="wait" initial={false}>
+                                        {step === 1 && (
+                                            <motion.div
+                                                key="step-1"
+                                                initial={reduce ? undefined : { opacity: 0, x: stepDir * 14 }}
+                                                animate={{ opacity: 1, x: 0 }}
+                                                exit={reduce ? undefined : { opacity: 0, x: -stepDir * 14 }}
+                                                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                                                className="space-y-5"
+                                            >
                                                 <div>
-                                                    <p className="mb-1.5 text-xs font-bold text-slate-700">Gender <span className="text-rose-600">*</span></p>
-                                                    <PillGroup label="Gender" options={GENDERS} value={form.gender} onChange={(v) => setField('gender', v)} error={errors.gender} />
+                                                    <p className="mb-2 text-xs font-bold text-slate-700">Stream <span className="text-rose-600">*</span></p>
+                                                    <PillGroup
+                                                        label="Stream"
+                                                        options={streams}
+                                                        value={effectiveStream}
+                                                        onChange={(v) => { setField('stream', v); setField('class_grade', ''); }}
+                                                        error={errors.stream}
+                                                    />
                                                 </div>
-                                                <Field id="adm-dob" label="Date of Birth" required error={errors.dob}>
-                                                    <input id="adm-dob" type="date" className={inputCls} value={form.dob} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setField('dob', e.target.value)} autoComplete="bday" />
+
+                                                <div>
+                                                    <p className="mb-2 text-xs font-bold text-slate-700">Level offered at {schoolName} <span className="text-rose-600">*</span></p>
+                                                    {effectiveStream ? (
+                                                        <div>
+                                                            <label htmlFor="adm-level" className="sr-only">Level offered at {schoolName}</label>
+                                                            <select id="adm-level" className={inputCls} value={form.class_grade} onChange={(e) => setField('class_grade', e.target.value)} aria-invalid={Boolean(errors.class_grade)} aria-describedby={errors.class_grade ? 'adm-level-error' : undefined}>
+                                                                <option value="">Select a level</option>
+                                                                {levelOptions.map((l) => <option key={l.raw} value={l.level}>{l.level}</option>)}
+                                                            </select>
+                                                            {errors.class_grade && <p id="adm-level-error" className="mt-1 text-xs font-semibold text-rose-600">{errors.class_grade}</p>}
+                                                        </div>
+                                                    ) : (
+                                                        <p className="rounded-xl border border-dashed border-slate-300 px-4 py-3 text-xs text-slate-500">
+                                                            Choose a stream to see the levels this institution offers.
+                                                        </p>
+                                                    )}
+                                                </div>
+
+                                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                                    <div className="sm:col-span-2">
+                                                        <Field id="adm-name" label="Student Full Name" required error={errors.name}>
+                                                            <input id="adm-name" className={inputCls} value={form.name} onChange={(e) => setField('name', e.target.value)} autoComplete="name" placeholder="As on the birth certificate" />
+                                                        </Field>
+                                                    </div>
+                                                    <div>
+                                                        <p className="mb-1.5 text-xs font-bold text-slate-700">Gender <span className="text-rose-600">*</span></p>
+                                                        <PillGroup label="Gender" options={GENDERS} value={form.gender} onChange={(v) => setField('gender', v)} error={errors.gender} />
+                                                    </div>
+                                                    <Field id="adm-dob" label="Date of Birth" required error={errors.dob}>
+                                                        <input id="adm-dob" type="date" className={inputCls} value={form.dob} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setField('dob', e.target.value)} autoComplete="bday" />
+                                                    </Field>
+                                                    <Field id="adm-phone" label="Mobile / WhatsApp Number" required error={errors.contact_phone}>
+                                                        <input id="adm-phone" type="tel" inputMode="tel" className={inputCls} value={form.contact_phone} onChange={(e) => setField('contact_phone', e.target.value)} autoComplete="tel" placeholder="10-digit mobile number" />
+                                                    </Field>
+                                                    <Field id="adm-email" label="Email ID" required error={errors.email}>
+                                                        <input id="adm-email" type="email" className={inputCls} value={form.email} onChange={(e) => setField('email', e.target.value)} autoComplete="email" placeholder="name@example.com" />
+                                                    </Field>
+                                                    <div className="sm:col-span-2">
+                                                        <Field id="adm-password" label="Student Portal Login Password" required error={errors.password} hint="Used with the email above to sign in to the My CFAC student portal.">
+                                                            <div className="relative">
+                                                                <input
+                                                                    id="adm-password"
+                                                                    type={showPassword ? 'text' : 'password'}
+                                                                    className={`${inputCls} pr-12`}
+                                                                    value={form.password}
+                                                                    onChange={(e) => setField('password', e.target.value)}
+                                                                    autoComplete="new-password"
+                                                                    placeholder="At least 6 characters"
+                                                                />
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => setShowPassword((v) => !v)}
+                                                                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                                                    className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 hover:text-slate-800"
+                                                                >
+                                                                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                                                </button>
+                                                            </div>
+                                                        </Field>
+                                                    </div>
+                                                </div>
+                                            </motion.div>
+                                        )}
+
+                                        {step === 2 && (
+                                            <motion.div
+                                                key="step-2"
+                                                initial={reduce ? undefined : { opacity: 0, x: stepDir * 14 }}
+                                                animate={{ opacity: 1, x: 0 }}
+                                                exit={reduce ? undefined : { opacity: 0, x: -stepDir * 14 }}
+                                                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                                                className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+                                            >
+                                                <Field id="adm-father" label={"Father\u2019s Name"} required error={errors.father_name}>
+                                                    <input id="adm-father" className={inputCls} value={form.father_name} onChange={(e) => setField('father_name', e.target.value)} autoComplete="off" />
                                                 </Field>
-                                                <Field id="adm-phone" label="Mobile / WhatsApp Number" required error={errors.contact_phone}>
-                                                    <input id="adm-phone" type="tel" inputMode="tel" className={inputCls} value={form.contact_phone} onChange={(e) => setField('contact_phone', e.target.value)} autoComplete="tel" placeholder="10-digit mobile number" />
+                                                <Field id="adm-father-occ" label={"Father\u2019s Occupation"}>
+                                                    <input id="adm-father-occ" className={inputCls} value={form.father_occupation} onChange={(e) => setField('father_occupation', e.target.value)} autoComplete="off" />
                                                 </Field>
-                                                <Field id="adm-email" label="Email ID" required error={errors.email}>
-                                                    <input id="adm-email" type="email" className={inputCls} value={form.email} onChange={(e) => setField('email', e.target.value)} autoComplete="email" placeholder="name@example.com" />
+                                                <Field id="adm-mother" label={"Mother\u2019s Name"} required error={errors.mother_name}>
+                                                    <input id="adm-mother" className={inputCls} value={form.mother_name} onChange={(e) => setField('mother_name', e.target.value)} autoComplete="off" />
+                                                </Field>
+                                                <Field id="adm-mother-occ" label={"Mother\u2019s Occupation"}>
+                                                    <input id="adm-mother-occ" className={inputCls} value={form.mother_occupation} onChange={(e) => setField('mother_occupation', e.target.value)} autoComplete="off" />
                                                 </Field>
                                                 <div className="sm:col-span-2">
-                                                    <Field id="adm-password" label="Student Portal Login Password" required error={errors.password} hint="Used with the email above to sign in to the My CFAC student portal.">
-                                                        <div className="relative">
-                                                            <input
-                                                                id="adm-password"
-                                                                type={showPassword ? 'text' : 'password'}
-                                                                className={`${inputCls} pr-12`}
-                                                                value={form.password}
-                                                                onChange={(e) => setField('password', e.target.value)}
-                                                                autoComplete="new-password"
-                                                                placeholder="At least 6 characters"
-                                                            />
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => setShowPassword((v) => !v)}
-                                                                aria-label={showPassword ? 'Hide password' : 'Show password'}
-                                                                className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 hover:text-slate-800"
-                                                            >
-                                                                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                                                            </button>
-                                                        </div>
+                                                    <Field id="adm-address" label="Complete Residential Address" required error={errors.address}>
+                                                        <textarea id="adm-address" rows={4} className={`${inputCls} resize-none`} value={form.address} onChange={(e) => setField('address', e.target.value)} autoComplete="street-address" placeholder="House no., street, locality, city, PIN code" />
                                                     </Field>
                                                 </div>
-                                            </div>
-                                        </div>
-                                    )}
+                                            </motion.div>
+                                        )}
 
-                                    {step === 2 && (
-                                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                            <Field id="adm-father" label={"Father\u2019s Name"} required error={errors.father_name}>
-                                                <input id="adm-father" className={inputCls} value={form.father_name} onChange={(e) => setField('father_name', e.target.value)} autoComplete="off" />
-                                            </Field>
-                                            <Field id="adm-father-occ" label={"Father\u2019s Occupation"}>
-                                                <input id="adm-father-occ" className={inputCls} value={form.father_occupation} onChange={(e) => setField('father_occupation', e.target.value)} autoComplete="off" />
-                                            </Field>
-                                            <Field id="adm-mother" label={"Mother\u2019s Name"} required error={errors.mother_name}>
-                                                <input id="adm-mother" className={inputCls} value={form.mother_name} onChange={(e) => setField('mother_name', e.target.value)} autoComplete="off" />
-                                            </Field>
-                                            <Field id="adm-mother-occ" label={"Mother\u2019s Occupation"}>
-                                                <input id="adm-mother-occ" className={inputCls} value={form.mother_occupation} onChange={(e) => setField('mother_occupation', e.target.value)} autoComplete="off" />
-                                            </Field>
-                                            <div className="sm:col-span-2">
-                                                <Field id="adm-address" label="Complete Residential Address" required error={errors.address}>
-                                                    <textarea id="adm-address" rows={4} className={`${inputCls} resize-none`} value={form.address} onChange={(e) => setField('address', e.target.value)} autoComplete="street-address" placeholder="House no., street, locality, city, PIN code" />
-                                                </Field>
-                                            </div>
-                                        </div>
-                                    )}
+                                        {step === 3 && (
+                                            <motion.div
+                                                key="step-3"
+                                                initial={reduce ? undefined : { opacity: 0, x: stepDir * 14 }}
+                                                animate={{ opacity: 1, x: 0 }}
+                                                exit={reduce ? undefined : { opacity: 0, x: -stepDir * 14 }}
+                                                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                                                className="space-y-5"
+                                            >
+                                                <FileDrop
+                                                    id="adm-photo"
+                                                    label="Passport-size Photo"
+                                                    accept="image/*"
+                                                    file={photo}
+                                                    previewUrl={photoUrl}
+                                                    round
+                                                    icon={Camera}
+                                                    onPick={pickFile('photo')}
+                                                    error={errors.photo}
+                                                />
 
-                                    {step === 3 && (
-                                        <div className="space-y-5">
-                                            <FileDrop
-                                                id="adm-photo"
-                                                label="Passport-size Photo"
-                                                accept="image/*"
-                                                file={photo}
-                                                previewUrl={photoUrl}
-                                                round
-                                                icon={Camera}
-                                                onPick={pickFile('photo')}
-                                                error={errors.photo}
-                                            />
+                                                <div>
+                                                    <p className="mb-2 text-xs font-bold text-slate-700">Age Proof Type</p>
+                                                    <PillGroup label="Age proof type" options={AGE_PROOFS} value={form.age_proof_type} onChange={(v) => setField('age_proof_type', v)} />
+                                                </div>
 
-                                            <div>
-                                                <p className="mb-2 text-xs font-bold text-slate-700">Age Proof Type</p>
-                                                <PillGroup label="Age proof type" options={AGE_PROOFS} value={form.age_proof_type} onChange={(v) => setField('age_proof_type', v)} />
-                                            </div>
+                                                <FileDrop
+                                                    id="adm-proof"
+                                                    label={form.age_proof_type}
+                                                    accept="image/*,application/pdf"
+                                                    file={ageProof}
+                                                    previewUrl={proofUrl}
+                                                    icon={FileText}
+                                                    onPick={pickFile('age_proof')}
+                                                    error={errors.age_proof}
+                                                />
 
-                                            <FileDrop
-                                                id="adm-proof"
-                                                label={form.age_proof_type}
-                                                accept="image/*,application/pdf"
-                                                file={ageProof}
-                                                previewUrl={proofUrl}
-                                                icon={FileText}
-                                                onPick={pickFile('age_proof')}
-                                                error={errors.age_proof}
-                                            />
-
-                                            <div className="rounded-2xl border border-slate-200 bg-[#FAF8F5] p-4">
-                                                <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600">
-                                                    <ShieldCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" /> Review Summary
-                                                </p>
-                                                <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-                                                    <div><dt className="text-[11px] text-slate-500">Selected Course</dt><dd className="font-semibold text-slate-900">{form.stream} &mdash; {form.class_grade}</dd></div>
-                                                    <div><dt className="text-[11px] text-slate-500">Institution</dt><dd className="font-semibold text-slate-900">{schoolName}</dd></div>
-                                                    <div><dt className="text-[11px] text-slate-500">Applicant</dt><dd className="font-semibold text-slate-900">{form.name}</dd></div>
-                                                    <div><dt className="text-[11px] text-slate-500">Contact</dt><dd className="font-semibold text-slate-900">{form.contact_phone}</dd></div>
-                                                </dl>
-                                            </div>
-                                        </div>
-                                    )}
+                                                <div className="rounded-2xl border border-slate-200 bg-[#FAF8F5] p-4">
+                                                    <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600">
+                                                        <ShieldCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" /> Review Summary
+                                                    </p>
+                                                    <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+                                                        <div><dt className="text-[11px] text-slate-500">Selected Course</dt><dd className="font-semibold text-slate-900">{effectiveStream} &mdash; {form.class_grade}</dd></div>
+                                                        <div><dt className="text-[11px] text-slate-500">Institution</dt><dd className="font-semibold text-slate-900">{schoolName}</dd></div>
+                                                        <div><dt className="text-[11px] text-slate-500">Applicant</dt><dd className="font-semibold text-slate-900">{form.name}</dd></div>
+                                                        <div><dt className="text-[11px] text-slate-500">Contact</dt><dd className="font-semibold text-slate-900">{form.contact_phone}</dd></div>
+                                                    </dl>
+                                                </div>
+                                            </motion.div>
+                                        )}
+                                    </AnimatePresence>
 
                                     {submitError && (
                                         <p role="alert" className="mt-5 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm font-semibold text-rose-700">
@@ -640,7 +683,7 @@ export default function AdmissionModal({ open, onClose, initialCourse, school, c
                                     {step < 3 ? (
                                         <button
                                             type="submit"
-                                            className="site-primary-bg ml-auto inline-flex min-h-[48px] items-center gap-2 rounded-full px-6 text-sm font-bold shadow-sm"
+                                            className="site-primary-bg site-btn-sheen ml-auto inline-flex min-h-[48px] items-center gap-2 rounded-full px-6 text-sm font-bold shadow-sm transition-transform active:scale-95"
                                         >
                                             Continue <ArrowRight className="h-4 w-4" aria-hidden="true" />
                                         </button>
@@ -648,7 +691,7 @@ export default function AdmissionModal({ open, onClose, initialCourse, school, c
                                         <button
                                             type="submit"
                                             disabled={submitting}
-                                            className="site-primary-bg ml-auto inline-flex min-h-[48px] items-center gap-2 rounded-full px-6 text-sm font-bold shadow-sm disabled:opacity-60"
+                                            className="site-primary-bg site-btn-sheen ml-auto inline-flex min-h-[48px] items-center gap-2 rounded-full px-6 text-sm font-bold shadow-sm transition-transform active:scale-95 disabled:opacity-60"
                                         >
                                             {submitting ? (<><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Submitting&hellip;</>) : (<>Submit Application <ArrowRight className="h-4 w-4" aria-hidden="true" /></>)}
                                         </button>

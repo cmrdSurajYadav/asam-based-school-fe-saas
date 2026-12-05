@@ -4,6 +4,7 @@ import {
     CheckCircle2, BookOpenCheck, Bell
 } from 'lucide-react';
 import { SITE_LINKS } from './courseHelpers';
+import { Reveal, AnimatedCard, HeroFloat } from './SiteMotion';
 
 /* ---------- Small illustrative headers for each facility card ---------- */
 
@@ -32,7 +33,7 @@ function LessonPlanVisual() {
 
 function ReceiptVisual() {
     return (
-        <div className="mx-auto w-44 rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
+        <div className="mx-0 w-48 rounded-lg border border-slate-200 bg-white p-2.5 shadow-sm md:mx-auto md:w-44 md:p-3">
             <div className="flex items-center justify-between">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Digital Receipt</span>
                 <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">Paid</span>
@@ -42,7 +43,7 @@ function ReceiptVisual() {
                 <div className="h-1.5 w-3/4 rounded bg-slate-200" />
                 <div className="h-1.5 w-1/2 rounded bg-slate-200" />
             </div>
-            <div className="mt-2.5 flex items-center gap-1.5 text-[10px] font-semibold text-slate-600">
+            <div className="mt-2 flex items-center gap-1.5 text-[10px] font-semibold text-slate-600 md:mt-2.5">
                 <Receipt className="h-3 w-3" aria-hidden="true" /> UPI &bull; Card &bull; Net banking
             </div>
         </div>
@@ -52,11 +53,11 @@ function ReceiptVisual() {
 function HallOfFameVisual() {
     const thumbs = ['/course-images/art-fine-painting.jpg', '/course-images/art-foundation.jpg', '/course-images/art-design-craft.jpg'];
     return (
-        <div className="flex items-end justify-center gap-2">
+        <div className="flex items-end justify-start gap-2 md:justify-center">
             {thumbs.map((src, i) => (
                 <div
                     key={src}
-                    className={`overflow-hidden rounded-md border-4 border-white bg-white shadow-sm ${i === 1 ? 'h-24 w-20' : 'h-20 w-16'}`}
+                    className={`overflow-hidden rounded-md border-4 border-white bg-white shadow-sm ${i === 1 ? 'h-20 w-16 md:h-24 md:w-20' : 'h-16 w-14 md:h-20 md:w-16'}`}
                 >
                     <img src={src} alt="" className="h-full w-full object-cover" loading="lazy" />
                 </div>
@@ -67,8 +68,8 @@ function HallOfFameVisual() {
 
 function AdmitCardVisual() {
     return (
-        <div className="mx-auto flex w-52 items-center gap-3 rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
-            <span className="flex h-12 w-10 shrink-0 items-center justify-center rounded-md bg-slate-100 text-slate-400">
+        <div className="mx-0 flex w-56 items-center gap-3 rounded-lg border border-slate-200 bg-white p-2.5 shadow-sm md:mx-auto md:w-52 md:p-3">
+            <span className="flex h-11 w-9 shrink-0 items-center justify-center rounded-md bg-slate-100 text-slate-400 md:h-12 md:w-10">
                 <IdCard className="h-5 w-5" aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1">
@@ -85,9 +86,9 @@ function AdmitCardVisual() {
 
 function NoticeVisual({ event }) {
     return (
-        <div className="mx-auto w-56 space-y-1.5">
-            <div className="flex items-center gap-2.5 rounded-lg border border-slate-200 bg-white p-2.5 shadow-sm">
-                <span className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg bg-amber-50 text-amber-800">
+        <div className="mx-0 w-60 space-y-1.5 md:mx-auto md:w-56">
+            <div className="flex items-center gap-2.5 rounded-lg border border-slate-200 bg-white p-2 shadow-sm md:p-2.5">
+                <span className="flex h-9 w-9 shrink-0 flex-col items-center justify-center rounded-lg bg-amber-50 text-amber-800 md:h-10 md:w-10">
                     <Trophy className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
@@ -106,7 +107,7 @@ function NoticeVisual({ event }) {
 function LanguagesVisual() {
     const langs = ['EN', 'বাংলা', 'हिन्दी', 'অসমীয়া', 'தமிழ்', 'తెలుగు', 'मराठी', 'ગુજરાતી', '+4'];
     return (
-        <div className="flex flex-wrap justify-center gap-1.5">
+        <div className="flex flex-wrap justify-start gap-1.5 md:justify-center">
             {langs.map((l) => (
                 <span key={l} className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700">
                     {l}
@@ -128,7 +129,15 @@ function formatEventDate(value) {
 function AppMockup({ schoolName }) {
     return (
         <div className="relative mx-auto w-full max-w-[320px]">
-            <div className="rounded-[2.2rem] border border-slate-200 bg-white p-2.5 shadow-[0_30px_60px_-30px_rgba(1,88,137,0.35)]">
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-4 rounded-[3rem] opacity-30 blur-2xl"
+                style={{
+                    background:
+                        'radial-gradient(circle at 25% 25%, var(--site-primary) 0%, transparent 60%), radial-gradient(circle at 80% 80%, var(--site-accent) 0%, transparent 60%)'
+                }}
+            />
+            <div className="relative rounded-[2.2rem] border border-slate-200 bg-white p-2.5 shadow-[0_30px_60px_-30px_rgba(1,88,137,0.35)]">
                 <div className="overflow-hidden rounded-[1.7rem] bg-[#F7F9FC]">
                     <div className="flex items-center gap-2 border-b border-slate-200 bg-white px-4 py-3">
                         <img src={SITE_LINKS.cfacCrest} alt="" className="h-7 w-7 object-contain" />
@@ -173,12 +182,16 @@ function AppMockup({ schoolName }) {
                 </div>
             </div>
 
-            <div className="absolute -left-28 top-28 hidden items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 text-[11px] font-bold text-slate-800 shadow-md xl:flex">
-                <Receipt className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" /> Receipt &bull; Paid
-            </div>
-            <div className="absolute -right-28 bottom-24 hidden items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 text-[11px] font-bold text-slate-800 shadow-md xl:flex">
-                <Languages className="h-3.5 w-3.5 site-cfac-text" aria-hidden="true" /> 12+ Languages
-            </div>
+            <HeroFloat distance={5} duration={4.8} className="absolute -left-24 top-28 hidden xl:block">
+                <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-[11px] font-bold text-slate-800 shadow-md">
+                    <Receipt className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" /> Receipt &bull; Paid
+                </div>
+            </HeroFloat>
+            <HeroFloat distance={6} duration={5.6} className="absolute -right-24 bottom-24 hidden xl:block">
+                <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-[11px] font-bold text-slate-800 shadow-md">
+                    <Languages className="site-cfac-text h-3.5 w-3.5" aria-hidden="true" /> 12+ Languages
+                </div>
+            </HeroFloat>
         </div>
     );
 }
@@ -230,75 +243,81 @@ export default function FacilitiesShowcase({ school, event }) {
     return (
         <section id="facilities" className="site-mist border-y site-hairline px-4 py-12 sm:px-6 sm:py-16 md:py-24">
             <div className="mx-auto max-w-7xl">
-                <div className="site-matte relative overflow-hidden rounded-3xl p-5 sm:rounded-[2rem] sm:p-10 lg:p-12">
-                    <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
-                        <div className="lg:col-span-7">
-                            <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-                                <img src={SITE_LINKS.cfacLockup} alt="Contemporary Foundation for Art and Craft" className="h-12 w-auto object-contain sm:h-14" />
-                                <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-amber-800">
-                                    Powered by CFAC Digital Ecosystem
-                                </span>
+                <Reveal>
+                    <div className="site-matte relative overflow-hidden rounded-3xl p-5 sm:rounded-[2rem] sm:p-10 lg:p-12">
+                        <div className="grid grid-cols-1 items-center gap-9 lg:grid-cols-12 lg:gap-12">
+                            <div className="lg:col-span-7">
+                                <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+                                    <img src={SITE_LINKS.cfacLockup} alt="Contemporary Foundation for Art and Craft" className="h-11 w-auto object-contain sm:h-14" />
+                                    <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-amber-800">
+                                        Powered by CFAC Digital Ecosystem
+                                    </span>
+                                </div>
+
+                                <h2 className="mt-5 text-balance font-site-display text-2xl font-bold leading-[1.16] text-slate-900 sm:mt-6 sm:text-4xl">
+                                    Modern Facilities Every Student Enjoys at {school.name}
+                                </h2>
+                                <p className="mt-3.5 max-w-xl text-pretty text-sm leading-relaxed text-slate-600 sm:mt-4 sm:text-base">
+                                    Enrolled students receive verified access to the <strong className="font-semibold text-slate-800">My CFAC Student &amp; Parent Companion App</strong> on
+                                    Android and Web &mdash; uniting structured traditional training with effortless parent transparency.
+                                </p>
+
+                                <div className="mt-6 flex flex-col items-stretch gap-3 sm:mt-7 sm:flex-row sm:items-center">
+                                    <a
+                                        href={SITE_LINKS.playStore}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        aria-label="Get My CFAC on Google Play"
+                                        className="flex min-h-[54px] w-full items-center justify-center rounded-xl bg-black transition-transform hover:-translate-y-0.5 active:scale-[0.98] sm:w-auto sm:bg-transparent"
+                                    >
+                                        <img src={SITE_LINKS.playBadge} alt="Get it on Google Play" width={180} height={54} className="h-[54px] w-[180px]" />
+                                    </a>
+                                    <a
+                                        href={SITE_LINKS.portal}
+                                        className="site-primary-outline inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl px-4 text-center text-sm font-bold transition-transform hover:-translate-y-0.5 active:scale-[0.98] sm:min-h-[54px] sm:w-auto sm:rounded-full sm:px-6"
+                                    >
+                                        Launch Web Student Portal <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                                    </a>
+                                </div>
                             </div>
 
-                            <h2 className="mt-6 text-balance font-site-display text-3xl font-bold leading-[1.15] text-slate-900 sm:text-4xl">
-                                Modern Facilities Every Student Enjoys at {school.name}
-                            </h2>
-                            <p className="mt-4 max-w-xl text-pretty text-base leading-relaxed text-slate-600">
-                                Enrolled students receive verified access to the <strong className="font-semibold text-slate-800">My CFAC Student &amp; Parent Companion App</strong> on
-                                Android and Web &mdash; uniting structured traditional training with effortless parent transparency.
-                            </p>
-
-                            <div className="mt-7 flex flex-wrap items-center gap-3">
-                                <a
-                                    href={SITE_LINKS.playStore}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    aria-label="Get My CFAC on Google Play"
-                                    className="inline-block rounded-lg transition-transform hover:-translate-y-0.5"
-                                >
-                                    <img src={SITE_LINKS.playBadge} alt="Get it on Google Play" width={180} height={54} className="h-[54px] w-[180px]" />
-                                </a>
-                                <a
-                                    href={SITE_LINKS.portal}
-                                    className="site-primary-outline inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-3 text-center text-sm font-bold sm:min-h-[54px] sm:w-auto sm:rounded-full sm:px-6"
-                                >
-                                    Launch Web Student Portal <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                                </a>
+                            <div className="lg:col-span-5">
+                                <AppMockup schoolName={school.name} />
                             </div>
-                        </div>
-
-                        <div className="lg:col-span-5">
-                            <AppMockup schoolName={school.name} />
                         </div>
                     </div>
-                </div>
+                </Reveal>
 
-                <ul className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-                    {facilities.map((f) => {
+                <ul className="mt-6 grid grid-cols-1 gap-4 sm:mt-8 sm:gap-5 md:grid-cols-2 lg:grid-cols-3">
+                    {facilities.map((f, idx) => {
                         const Icon = f.icon;
                         return (
-                            <li key={f.title} className="site-card flex flex-col overflow-hidden rounded-2xl">
-                                <div className="flex h-36 items-center justify-center bg-[#FAF8F5] px-5 py-4" aria-hidden="true">
-                                    <div className="w-full">{f.visual}</div>
-                                </div>
-                                <div className="flex flex-1 flex-col p-5">
-                                    <span className="site-primary-soft site-primary-text mb-3 flex h-9 w-9 items-center justify-center rounded-lg">
-                                        <Icon className="h-4.5 w-4.5" aria-hidden="true" />
-                                    </span>
-                                    <h3 className="font-site-display text-lg font-bold leading-snug text-slate-900">{f.title}</h3>
-                                    <p className="mt-2 text-sm leading-relaxed text-slate-600">{f.copy}</p>
-                                </div>
+                            <li key={f.title} className="flex">
+                                <Reveal delay={Math.min((idx % 3) * 0.06, 0.16)} className="flex w-full">
+                                    <AnimatedCard className="site-card flex w-full flex-col overflow-hidden rounded-2xl">
+                                        <div className="flex h-28 items-center justify-start bg-[#FAF8F5] px-4 py-3 md:h-36 md:justify-center md:px-5 md:py-4" aria-hidden="true">
+                                            <div className="w-full">{f.visual}</div>
+                                        </div>
+                                        <div className="flex flex-1 flex-col p-4 sm:p-5">
+                                            <span className="site-primary-soft site-primary-text mb-2.5 flex h-9 w-9 items-center justify-center rounded-lg sm:mb-3">
+                                                <Icon className="h-4 w-4" aria-hidden="true" />
+                                            </span>
+                                            <h3 className="font-site-display text-lg font-bold leading-snug text-slate-900">{f.title}</h3>
+                                            <p className="mt-1.5 text-sm leading-relaxed text-slate-600 sm:mt-2">{f.copy}</p>
+                                        </div>
+                                    </AnimatedCard>
+                                </Reveal>
                             </li>
                         );
                     })}
                 </ul>
 
-                <div className="mt-8 flex justify-center">
-                    <p className="inline-flex max-w-2xl items-center gap-3 rounded-full border border-slate-200 bg-white px-5 py-2.5 text-center text-xs font-semibold leading-snug text-slate-600 shadow-sm">
+                <Reveal delay={0.08} className="mt-7 flex justify-center sm:mt-8">
+                    <p className="inline-flex w-full max-w-2xl items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-left text-xs font-semibold leading-snug text-slate-600 shadow-sm sm:w-auto sm:rounded-full sm:px-5 sm:py-2.5 sm:text-center">
                         <img src={SITE_LINKS.cfacCrest} alt="" className="h-7 w-7 shrink-0 object-contain" />
                         <span>Student Portal, Syllabus &amp; Digital Services Powered by Contemporary Foundation for Art and Craft (CFAC)</span>
                     </p>
-                </div>
+                </Reveal>
             </div>
         </section>
     );

@@ -201,6 +201,16 @@ export function sanitizeAssociation(text) {
         .replace(/\b(associated\s+(?:institution|school|centre|center|academy))\s+associated\s+with\b/gi, '$1 in association with');
 }
 
+export function formatCleanAddress(value) {
+    if (typeof value !== 'string' || !value) return '';
+    return value
+        .replace(/\s+,/g, ',')
+        .replace(/,\s*,+/g, ', ')
+        .replace(/,(\S)/g, ', $1')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+}
+
 export function buildWhatsappHref(school, website) {
     const social = (website && website.social_links) || {};
     const digits = String(social.whatsapp || school.contact_phone || '').replace(/\D/g, '');
